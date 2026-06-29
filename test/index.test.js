@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { auditIncidentPostmortemDocs, formatReport, parseArgs } from '../src/index.js';
+const good=readFileSync(new URL('../examples/good.md',import.meta.url),'utf8');
+const bad=readFileSync(new URL('../examples/bad.md',import.meta.url),'utf8');
+test('good incident postmortem docs score highly',()=>{const r=auditIncidentPostmortemDocs(good,{minScore:90});assert.equal(r.passed,true);assert.ok(r.score>=95)});
+test('bad docs fail with recommendations',()=>{const r=auditIncidentPostmortemDocs(bad,{minScore:80});assert.equal(r.passed,false);assert.ok(r.score<30);assert.ok(r.recommendations.some(x=>x.includes('UTC timeline')))});
+test('warnings catch risky postmortems',()=>{const r=auditIncidentPostmortemDocs('incident outage impact root cause action follow-up',{minScore:1});assert.ok(r.warnings.length>=2)});
+test('formats readable report',()=>{assert.match(formatReport(auditIncidentPostmortemDocs(bad)),/api-incident-postmortem-doctor score/)});
+test('parses args',()=>{assert.deepEqual(parseArgs(['docs.md','--min-score','90','--json']),{file:'docs.md',minScore:90,json:true,help:false,expectFail:false})});
